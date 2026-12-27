@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>合奏坊 V1.0 · 课堂合奏编配与轮换教学</title>
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand"><span class="logo">合</span><div><strong>合奏坊</strong><span>课堂合奏编配与轮换教学系统 V1.0</span></div></div>
+  <nav id="nav">
+    <button data-view="dashboard" class="active">工作台</button>
+    <button data-view="instruments">器材建档</button>
+    <button data-view="pieces">节奏谱</button>
+    <button data-view="capacity">容量测算</button>
+    <button data-view="substitute">替代编配</button>
+    <button data-view="rotation">轮换编排</button>
+    <button data-view="projection">投屏引导</button>
+    <button data-view="replan">突发重排</button>
+    <button data-view="archive">课后档案</button>
+  </nav>
+</header>
+<main>
+  <section id="view-dashboard" class="view active">
+    <h1>工作台</h1>
+    <div id="dash-cards" class="cards"></div>
+    <div class="panel">
+      <h2>当前轮换方案</h2>
+      <div id="dash-plan">尚未生成轮换方案</div>
+    </div>
+    <div class="panel">
+      <h2>课堂流程</h2>
+      <ol class="steps">
+        <li>器材建档：登记乐器种类、套数、鼓槌与位置，成对器材按套计数。</li>
+        <li>节奏谱：导入 MusicXML 或使用节拍网格录入，标注教学目标并锁定必需声部。</li>
+        <li>容量测算：输入到课人数、可用套数、每轮时长与换位时间，判断课时是否足够。</li>
+        <li>替代编配：按规则表给出声势替代方案与不可替代提示。</li>
+        <li>轮换编排：生成教师总表、任务卡与器材交接表。</li>
+        <li>投屏引导：统一时钟推进小节与换位提示。</li>
+        <li>突发重排与课后档案：局部重排、确认完成并统计实践机会。</li>
+      </ol>
+    </div>
+  </section>
+
+  <section id="view-instruments" class="view">
+    <h1>器材建档</h1>
+    <div class="panel">
+      <table id="ins-table" class="grid"></table>
+    </div>
+    <div class="panel">
+      <h2>新增器材</h2>
+      <div class="form-row">
+        <label>名称<input id="ins-name" placeholder="如 铃鼓"></label>
+        <label>类别<select id="ins-category"><option value="skin">鼓膜类</option><option value="wood">木质类</option><option value="metal">金属类</option><option value="shaker">摇响类</option></select></label>
+        <label>套数<input id="ins-sets" type="number" min="1" value="1"></label>
+        <label>鼓槌<input id="ins-mallets" placeholder="如 鼓槌2副"></label>
+        <label>位置<input id="ins-position" placeholder="如 器材柜A"></label>
+        <label class="check"><input id="ins-movable" type="checkbox" checked>可移动</label>
+        <button id="ins-add" class="primary">新增器材</button>
+      </div>
+      <div id="ins-msg" class="msg"></div>
+    </div>
+  </section>
+
+  <section id="view-pieces" class="view">
+    <h1>节奏谱与教学目标</h1>
+    <div class="two-col">
+      <div class="panel">
+        <h2>曲谱列表</h2>
+        <div id="piece-list"></div>
+      </div>
+      <div class="panel">
+        <h2>导入 MusicXML</h2>
+        <label>曲谱标题（可留空，取 work-title）<input id="xml-title" placeholder="留空使用文档标题"></label>
+        <label>教学目标（逗号分隔）<input id="xml-goals" value="稳定拍,休止后进入"></label>
+        <textarea id="xml-text" rows="8" placeholder="粘贴 score-partwise MusicXML 文本"></textarea>
+        <button id="xml-import" class="primary">解析并保存</button>
+        <div id="xml-msg" class="msg"></div>
+      </div>
+    </div>
+    <div class="panel">
+      <h2>节拍网格录入</h2>
+      <p class="hint">符号：A 重音击奏、x 普通击奏、- 休止、| 小节线（忽略）。每声部一行，如：A x - x | A x - x</p>
+      <div class="form-row">
+        <label>标题<input id="grid-title" placeholder="如 四拍稳定拍"></label>
+        <label>拍号<input id="grid-meter" value="4/4"></label>
+        <label>BPM<input id="grid-bpm" type="number" value="80" min="30" max="240"></label>
+        <label>教学目标<input id="grid-goals" value="稳定拍,休止后进入"></label>
+      </div>
+      <div id="grid-parts"></div>
+      <button id="grid-add-part" class="secondary">添加声部</button>
+      <button id="grid-save" class="primary">保存网格曲谱</button>
+      <div id="grid-msg" class="msg"></div>
+    </div>
+  </section>
+
+  <section id="view-capacity" class="view">
+    <h1>容量测算</h1>
+    <div class="panel">
+      <div class="form-row">
+        <label>到课人数<input id="cap-students" type="number" value="40" min="1"></label>
+        <label>可用套数<input id="cap-sets" type="number" value="10" min="1"></label>
+        <label>每轮时长（秒）<input id="cap-round" type="number" value="180" min="1"></label>
+        <label>换位时间（秒）<input id="cap-swap" type="number" value="30" min="0"></label>
+        <label>课时（分钟，可空）<input id="cap-lesson" type="number" value="10" min="1"></label>
+        <button id="cap-run" class="primary">计算</button>
+      </div>
+      <div id="cap-result" class="result"></div>
+    </div>
+  </section>
+
+  <section id="view-substitute" class="view">
+    <h1>乐器缺配与声势替代编配</h1>
+    <div class="panel">
+      <div class="form-row">
+        <label>选择曲谱<select id="sub-piece"></select></label>
+        <label>教学目标（可覆盖曲谱）<input id="sub-goals" placeholder="如 音色辨别,金属延音"></label>
+        <button id="sub-run" class="primary">生成替代方案</button>
+      </div>
+      <div id="sub-result"></div>
+    </div>
+  </section>
+
+  <section id="view-rotation" class="view">
+    <h1>声部连续性与学生轮换编排</h1>
+    <div class="panel">
+      <div class="form-row">
+        <label>班级<select id="rot-class"></select></label>
+        <label>曲谱<select id="rot-piece"></select></label>
+        <label>每轮时长（秒）<input id="rot-round" type="number" value="180" min="1"></label>
+        <label>换位时间（秒）<input id="rot-swap" type="number" value="30" min="0"></label>
+        <label>课时（分钟，可空）<input id="rot-lesson" type="number" value="15" min="1"></label>
+        <label>轮次（可空，默认按容量）<input id="rot-rounds" type="number" min="1"></label>
+        <button id="rot-run" class="primary">生成轮换表</button>
+      </div>
+      <div id="rot-summary" class="result"></div>
+      <div id="rot-tabs" class="tabs"></div>
+      <div id="rot-body"></div>
+    </div>
+  </section>
+
+  <section id="view-projection" class="view">
+    <h1>课堂分组谱投屏与换位引导</h1>
+    <div class="panel projection" id="projection">
+      <div class="proj-head">
+        <div><strong id="proj-title">尚未选择方案</strong><span id="proj-meta"></span></div>
+        <div class="proj-controls">
+          <button id="proj-play">开始</button>
+          <button id="proj-pause">暂停</button>
+          <button id="proj-loop">片段循环</button>
+          <button id="proj-all">全班合奏</button>
+          <button id="proj-confirm">确认换位</button>
+        </div>
+      </div>
+      <div class="proj-bar"><span id="proj-measure">当前小节：—</span><span id="proj-round">当前轮次：—</span><span id="proj-timer">00:00</span></div>
+      <div id="proj-swap" class="proj-swap"></div>
+      <div id="proj-groups" class="proj-groups"></div>
+    </div>
+  </section>
+
+  <section id="view-replan" class="view">
+    <h1>课堂突发情况与局部重排</h1>
+    <div class="panel">
+      <div class="form-row">
+        <label>请假学生ID（逗号分隔）<input id="re-absent" placeholder="如 stu_02"></label>
+        <label>停用器材ID（逗号分隔）<input id="re-disabled" placeholder="如 ins_shaker"></label>
+        <label>剩余轮次<input id="re-rounds" type="number" min="0"></label>
+        <label>锁定席位学生ID（逗号分隔）<input id="re-locked" placeholder="如 stu_05"></label>
+        <button id="re-run" class="primary">执行局部重排</button>
+      </div>
+      <div id="re-result"></div>
+    </div>
+  </section>
+
+  <section id="view-archive" class="view">
+    <h1>跨课次实践档案与教学复盘</h1>
+    <div class="panel">
+      <h2>按组确认完成情况</h2>
+      <div class="form-row">
+        <label>确认轮次<input id="ar-round" type="number" min="1" value="1"></label>
+        <label>默认状态<select id="ar-default"><option value="completed">已完成</option><option value="incomplete">未完成</option><option value="absent">缺席</option></select></label>
+        <button id="ar-confirm" class="primary">确认本轮</button>
+      </div>
+      <div id="ar-msg" class="msg"></div>
+      <div id="ar-stats"></div>
+    </div>
+    <div class="panel">
+      <h2>课堂观察记录（与实践机会分开）</h2>
+      <div class="form-row">
+        <label>学生ID<input id="ob-student" placeholder="如 stu_01"></label>
+        <label class="check"><input id="ob-stable" type="checkbox">稳定拍保持</label>
+        <label class="check"><input id="ob-rest" type="checkbox">休止后进入</label>
+        <label class="check"><input id="ob-ensemble" type="checkbox">声部配合</label>
+        <label>备注<input id="ob-note" placeholder="课堂观察"></label>
+        <button id="ob-add" class="primary">记录观察</button>
+      </div>
+      <div id="ob-list"></div>
+    </div>
+  </section>
+</main>
+<div id="toast" class="toast"></div>
+<script src="js/app.js"></script>
+</body>
+</html>
